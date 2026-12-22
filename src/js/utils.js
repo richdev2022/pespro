@@ -43,6 +43,10 @@ const Store = {
 const DEFAULT_SETTINGS = {
   sound: true, volume: 0.8, difficulty: 1, halfLen: 180, // seconds per half (real time)
   camera: 'dynamic', radar: true, autoSwitch: true, quality: 'auto', userTeamId: 0,
+  commentary: true,   // voice commentator (speech synthesis)
+  offside: false,     // offside rule (arcade default: off)
+  var: true,          // occasional VAR checks on goals
+  fightsOff: false,   // allow players to brawl when wronged
 };
 let SETTINGS = Object.assign({}, DEFAULT_SETTINGS, Store.get('pf26_settings', {}));
 

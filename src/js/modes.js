@@ -22,6 +22,8 @@ const App = {
 
   /* ---------- boot ---------- */
   init() {
+    PFAds.init();
+    Commentator.init();
     this.renderer = new Renderer3D(document.getElementById('gl'));
     this.controls = new TouchControls(document.getElementById('touchLayer'), this.input());
     window.__pfPause = () => this.pauseToggle();
@@ -79,6 +81,13 @@ const App = {
       UI.toast('CAMERA: ' + next.toUpperCase());
     };
     $('htContinue').onclick = () => { SFX.click(); UI.el('htOverlay').classList.remove('show'); this.match.startSecondHalf(); this._htShown = false; };
+    $('htSubs').onclick = () => {
+      const sp = UI.el('subsPanel');
+      const show = sp.style.display === 'none';
+      sp.style.display = show ? 'block' : 'none';
+      if (show) UI.renderSubs(this.match);
+      SFX.click();
+    };
     // keeper buttons
     ['soL', 'soC', 'soR'].forEach((id, i) => {
       $(id).onclick = () => UI.shootoutKeeperPick(this.shootout, ['L', 'C', 'R'][i]);
@@ -105,7 +114,10 @@ const App = {
       UI.updateHUD(this.match, dt);
       const rtag = UI.el('replayTag');
       if (this.renderer.replay) rtag.classList.add('show'); else rtag.classList.remove('show');
-      if (this.match.phase === 'halftime' && !this._htShown) { this._htShown = true; UI.showHalftime(this.match); }
+      if (this.match.phase === 'halftime' && !this._htShown) {
+        this._htShown = true;
+        PFAds.showInterstitial('halftime', () => { if (this.match && this.match.phase === 'halftime') UI.showHalftime(this.match); });
+      }
       if (this.match.finished && !this._ftShown) {
         this._ftShown = true;
         SFX.whistle('end');
@@ -132,9 +144,30 @@ const App = {
         case 'tackle': if (e.win) UI.pushComment('💪 Ball won by ' + e.name); break;
         case 'foul': UI.pushComment('🟨 Foul by ' + e.name + ' — free kick'); break;
         case 'out': if (e.kind === 'corner') UI.pushComment('Corner kick!'); break;
+        case 'card': UI.cardToast(e.color, e.name); break;
+        case 'sentoff': UI.pushComment('🟥 ' + e.name + ' IS SENT OFF!'); break;
+        case 'harshcall': UI.pushComment('😬 That looks harsh on the fouled side!'); break;
+        case 'offside': UI.pushComment('🚩 Offside — ' + e.name); break;
+        case 'sub': UI.pushComment('🔄 ' + e.name + ' replaces ' + e.outName); break;
+        case 'fight':
+          UI.pushComment(e.refFight ? '🥊 HE GOES FOR THE REFEREE!!' : '🥊 BRAWL! The players pile in!');
+          break;
+        case 'fightend': {
+          const cs = e.cards;
+          if (cs.length) UI.pushComment('📋 ' + cs.length + ' card' + (cs.length > 1 ? 's' : '') + ' shown after the brawl');
+          else UI.pushComment('👮 The referee separates them');
+          break;
+        }
+        case 'var':
+          if (e.result === 'checking') UI.showVAR('checking');
+          if (e.result === 'disallowed') { UI.showVAR('result', '❌ GOAL DISALLOWED — OFFSIDE'); UI.pushComment('📺 VAR: goal disallowed!'); }
+          if (e.result === 'confirmed') { UI.showVAR('result', '✅ GOAL CONFIRMED'); UI.pushComment('📺 VAR: goal stands!'); }
+          break;
         case 'phase': break;
       }
+      Commentator.event(e, this.match);
     }
+    Commentator.quip(this.match);
     if (this._replayTimer > 0) {
       this._replayTimer -= dt;
       if (this._replayTimer <= 0) {
@@ -159,6 +192,7 @@ const App = {
     this.onMatchEnd = onEnd || null;
     this._ftLabel = opts.ftLabel;
     UI.beginMatchUI(this.match);
+    if (this.controls.fightBtn) this.controls.fightBtn.style.display = 'none';
     UI.show('screen-match');
     SFX.resume();
   },
@@ -186,7 +220,12 @@ const App = {
   pauseToggle() {
     if (!this.match || this.match.finished) return;
     this.paused = !this.paused;
-    if (this.paused) UI.showPause(); else UI.hidePause();
+    if (this.paused) {
+      UI.showPause();
+      if (PFAds.shouldShowOnPause()) {
+        PFAds.showInterstitial('pause', () => { /* back to pause menu */ });
+      }
+    } else UI.hidePause();
     SFX.click();
   },
 

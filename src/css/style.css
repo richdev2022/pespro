@@ -382,3 +382,86 @@ button { font-family: inherit; border: 0; cursor: pointer; color: inherit; backg
   #btnCluster { right: 40px; bottom: 40px; }
   #radar { bottom: 34px; }
 }
+
+
+/* ---------- v2: logo hero, fight, anger, ads, cards, VAR, subs ---------- */
+.menu-logo {
+  width: min(300px, 52vw);
+  height: auto;
+  margin: clamp(8px, 2vh, 20px) auto 6px;
+  display: block;
+  filter: drop-shadow(0 14px 40px rgba(0, 230, 118, 0.16));
+}
+.abtn.fight {
+  grid-column: 2; grid-row: 1;
+  background: rgba(225, 29, 72, 0.55); border-color: #fb7185;
+  color: #fff; font-size: 13px;
+  display: none;
+  animation: fightpulse 0.7s infinite;
+}
+@keyframes fightpulse { 50% { transform: scale(1.14); box-shadow: 0 0 22px rgba(225,29,72,0.8); } }
+#hudAngerWrap { width: 120px; height: 5px; background: #2a1520; margin-top: 3px; }
+#hudAngerBar { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #e11d48); transition: width 0.2s; }
+
+.adslot { margin: 12px 0; }
+.housead {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: linear-gradient(100deg, #0d1b3a, #12305e);
+  border: 1px solid rgba(59, 130, 246, 0.5);
+  padding: 12px 16px;
+}
+.housead-brand { font-weight: 900; font-style: italic; letter-spacing: 0.12em; color: #60a5fa; font-size: 15px; }
+.housead-tag { color: #93c5fd; font-size: 10px; letter-spacing: 0.18em; }
+.housead-cta { margin-left: auto; color: #fff; font-size: 11px; letter-spacing: 0.08em; opacity: 0.8; }
+
+#cardToast {
+  position: fixed; top: 34%; left: 50%; transform: translateX(-50%) scale(0.7);
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(7, 11, 22, 0.92); padding: 16px 22px;
+  border: 1px solid rgba(255,255,255,0.2);
+  opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 90;
+}
+#cardToast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+.cardrect { width: 34px; height: 48px; border-radius: 4px; background: #fbbf24; }
+.cardname { font-weight: 900; font-style: italic; letter-spacing: 0.06em; color: #fff; font-size: 15px; }
+
+.varbox {
+  background: linear-gradient(100deg, #001a33, #002b52);
+  border: 2px solid #38bdf8;
+  padding: 26px 40px; text-align: center;
+  box-shadow: 0 0 50px rgba(56, 189, 248, 0.35);
+}
+.var-word { font-size: clamp(26px, 6vw, 44px); font-weight: 900; letter-spacing: 0.3em; color: #38bdf8; animation: varblink 1s infinite; }
+@keyframes varblink { 50% { opacity: 0.55; } }
+.var-sub { margin-top: 8px; color: #e0f2fe; font-size: 13px; letter-spacing: 0.14em; font-weight: 700; }
+
+.sponsored { width: min(440px, 94vw); background: #060a14; border: 1px solid rgba(59,130,246,0.5); padding: 0 0 18px; text-align: center; }
+.sp-header { background: #3b82f6; color: #fff; font-size: 11px; letter-spacing: 0.3em; padding: 8px; font-weight: 800; }
+.sp-ad { padding: 26px 20px 10px; }
+.sp-brand { font-size: clamp(30px, 7vw, 44px); font-weight: 900; font-style: italic; letter-spacing: 0.06em; background: linear-gradient(100deg, #60a5fa, #fff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sp-tag { color: #f59e0b; letter-spacing: 0.34em; font-size: 12px; font-weight: 800; margin-top: 4px; }
+.sp-desc { color: #9ca8c0; font-size: 13px; margin-top: 12px; line-height: 1.5; }
+.sp-url { color: #60a5fa; font-size: 12px; margin-top: 8px; letter-spacing: 0.1em; }
+.sp-note { color: #55688c; font-size: 10px; margin: 8px 0 4px; }
+.sponsored .cta { width: calc(100% - 40px); margin: 8px 20px 0; display: block; }
+
+.subs-title { color: #7fb2ff; font-size: 11px; letter-spacing: 0.08em; margin: 10px 0 6px; line-height: 1.5; }
+.subs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+@media (max-width: 480px) { .subs-cols { grid-template-columns: 1fr; } }
+.subs-col { max-height: 180px; overflow-y: auto; background: rgba(10,16,30,0.6); }
+.subrow {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 9px; font-size: 11.5px;
+  border-bottom: 1px solid rgba(110,140,200,0.1); cursor: pointer;
+}
+.subrow.sel { outline: 2px solid #00e676; background: rgba(0, 100, 56, 0.3); }
+.subrow.bench { color: #ffd23f; }
+.subrow.sub-used { opacity: 0.35; pointer-events: none; }
+.subrow.sub-angry .subname::after { content: ' 🤬'; }
+.subname { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #dfe9ff; }
+.subrow.bench .subname { color: #ffd23f; }
+.subpos { color: #7688a8; font-size: 10px; }
+.subrating { color: #fff; font-weight: 800; }
+.subbar { width: 44px; height: 4px; background: #1a2438; }
+.subbar div { height: 100%; background: #00e676; }
+#subsPanel { display: none; }

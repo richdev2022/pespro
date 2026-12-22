@@ -47,6 +47,10 @@ const UI = {
       seg('camera', [{ t: 'DYNAMIC', v: 'dynamic' }, { t: 'BROADCAST', v: 'broadcast' }, { t: 'SIDE', v: 'far' }, { t: 'VERTICAL', v: 'vertical' }], s.camera, 'CAMERA') +
       seg('radar', [{ t: 'OFF', v: false }, { t: 'ON', v: true }], s.radar, 'RADAR') +
       seg('autoSwitch', [{ t: 'OFF', v: false }, { t: 'ON', v: true }], s.autoSwitch, 'AUTO SWITCH') +
+      seg('commentary', [{ t: 'OFF', v: false }, { t: 'ON', v: true }], s.commentary, 'COMMENTATOR') +
+      seg('offside', [{ t: 'OFF', v: false }, { t: 'ON', v: true }], s.offside, 'OFFSIDE RULE') +
+      seg('var', [{ t: 'OFF', v: false }, { t: 'ON', v: true }], s.var, 'VAR CHECKS') +
+      seg('fightsOff', [{ t: 'ON', v: false }, { t: 'OFF', v: true }], s.fightsOff, 'BRAWLS') +
       seg('quality', [{ t: 'AUTO', v: 'auto' }, { t: 'HIGH', v: 'high' }], s.quality, 'QUALITY');
     this.el('settingsBody').querySelectorAll('.segopt').forEach(opt => {
       opt.addEventListener('click', () => {
@@ -56,6 +60,7 @@ const UI = {
         SETTINGS[key] = v;
         saveSettings();
         SFX.applySettings();
+        Commentator.applySettings();
         if (App.renderer && App.renderer.setCameraMode) App.renderer.setCameraMode(SETTINGS.camera);
         SFX.click();
         this.renderSettings();
@@ -174,6 +179,11 @@ const UI = {
     if (match.controlled) {
       this.el('hudPlayer').textContent = match.controlled.d.name.toUpperCase();
       this.el('hudPlayerBar').style.width = Math.round(match.controlled.stamina * 100) + '%';
+      this.el('hudAngerBar').style.width = Math.round(match.controlled.anger * 100) + '%';
+    }
+    if (App.controls && App.controls.fightBtn) {
+      const avail = match.fightAvailable();
+      App.controls.fightBtn.style.display = avail ? 'flex' : 'none';
     }
   },
 
@@ -226,7 +236,51 @@ const UI = {
     sc.textContent = match.score[0] + ' - ' + match.score[1];
     this.el('htStats').innerHTML = this.statsRows(match);
     this.el('htScorers').innerHTML = match.scorers.map(s => `${s.minute}' ${s.name} (${s.team === 0 ? match.teams[0].data.short : match.teams[1].data.short})`).join('<br>') || 'No goals yet';
+    PFAds.fillBanner(this.el('htAd'), 'halftime-banner');
+    this.renderSubs(match);
+    this.el('subsPanel').style.display = 'none';
+    this.el('htSubs').style.display = match.userTeam >= 0 && match.subsUsed[match.userTeam] > 0 ? 'block' : 'none';
     this.el('htOverlay').classList.add('show');
+  },
+
+  /* ---------- substitutions panel ---------- */
+  renderSubs(match) {
+    const teamIdx = match.userTeam;
+    const wrap = this.el('subsPanel');
+    if (teamIdx < 0) { wrap.innerHTML = ''; return; }
+    const xi = match.players.filter(p => p.team === teamIdx && !p.isGK && !p.sentOff)
+      .sort((a, b) => a.stamina - b.stamina);
+    const bench = match.bench[teamIdx];
+    wrap.innerHTML = `<div class="subs-title">SUBSTITUTIONS (${match.subsUsed[teamIdx]} LEFT) — tap a player, then a bench player</div>
+      <div class="subs-cols">
+        <div class="subs-col" id="subXI">${xi.map((p, i) =>
+          `<div class="subrow ${p.anger > 0.6 ? 'sub-angry' : ''}" data-xi="${match.players.indexOf(p)}">
+             <span class="subname">${p.d.name}</span><span class="subpos">${p.role}</span>
+             <div class="subbar"><div style="width:${Math.round(p.stamina * 100)}%"></div></div></div>`).join('')}</div>
+        <div class="subs-col" id="subBench">${bench.map((b, i) =>
+          `<div class="subrow bench ${b._used ? 'sub-used' : ''}" data-bench="${i}">
+             <span class="subname">${b.name}</span><span class="subpos">${b.pos}</span>
+             <span class="subrating">${b.rating}</span></div>`).join('')}</div>
+      </div>`;
+    let pickedXI = null;
+    wrap.querySelectorAll('[data-xi]').forEach(el => {
+      el.addEventListener('click', () => {
+        wrap.querySelectorAll('[data-xi]').forEach(x => x.classList.remove('sel'));
+        el.classList.add('sel');
+        pickedXI = parseInt(el.dataset.xi, 10);
+      });
+    });
+    wrap.querySelectorAll('[data-bench]').forEach(el => {
+      el.addEventListener('click', () => {
+        if (pickedXI === null) { UI.toast('Tap a player on the pitch first'); return; }
+        const benchIdx2 = parseInt(el.dataset.bench, 10);
+        const inName = match.bench[teamIdx][benchIdx2] ? match.bench[teamIdx][benchIdx2].name : '';
+        const ok = match.substitute(match.players[pickedXI], benchIdx2);
+        if (ok) { SFX.click(); UI.toast(inName + ' is ON — fresh legs');
+          UI.renderSubs(match); }
+        else UI.toast('Substitution not possible (wrong position or none left)');
+      });
+    });
   },
 
   showFulltime(match, onContinue, continueLabel) {
@@ -243,9 +297,44 @@ const UI = {
   },
 
   showPause() {
+    PFAds.fillBanner(this.el('pauseAd'), 'pause-banner');
     this.el('pauseOverlay').classList.add('show');
   },
   hidePause() { this.el('pauseOverlay').classList.remove('show'); },
+
+  /* ---------- card toast ---------- */
+  cardToast(color, name) {
+    const t = this.el('cardToast');
+    const rect = t.querySelector('.cardrect');
+    rect.style.background = color === 'red' ? '#e11d48' : '#fbbf24';
+    t.querySelector('.cardname').textContent = name.toUpperCase() + (color === 'red' ? ' — RED CARD' : ' — YELLOW CARD');
+    t.classList.add('show');
+    clearTimeout(this._cardT);
+    this._cardT = setTimeout(() => t.classList.remove('show'), 2600);
+  },
+
+  /* ---------- VAR overlay ---------- */
+  showVAR(state, detail) {
+    const v = this.el('varOverlay');
+    if (state === 'checking') {
+      this.el('varStatus').textContent = 'REVIEWING INCIDENT…';
+      v.classList.add('show');
+    } else if (state === 'result') {
+      this.el('varStatus').textContent = detail;
+      setTimeout(() => v.classList.remove('show'), 1400);
+    } else v.classList.remove('show');
+  },
+
+  /* ---------- sponsored interstitial ---------- */
+  showSponsored(context, onDone) {
+    const so = this.el('sponsoredOverlay');
+    this.el('spNote').textContent = context === 'halftime'
+      ? 'Half-time break brought to you by METRICOREX.'
+      : 'Break brought to you by METRICOREX.';
+    so.classList.add('show');
+    const btn = this.el('spContinue');
+    btn.onclick = () => { SFX.click(); so.classList.remove('show'); onDone && onDone(); };
+  },
 
   /* ================= SHOOTOUT UI ================= */
   beginShootoutUI(so) {

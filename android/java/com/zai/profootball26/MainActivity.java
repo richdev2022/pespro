@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -42,9 +43,46 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient());
         web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
 
+        // AdMob-ready bridge: JS calls window.PFAdsNative.showInterstitial(cbName)
+        // Real Google ads are enabled by following AD_INTEGRATION.md.
+        web.addJavascriptInterface(new AdBridge(), "PFAdsNative");
+
         setContentView(web);
         immersive();
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    /**
+     * Bridge surfaced to JavaScript as window.PFAdsNative.
+     * The game already routes half-time and every 3rd pause through
+     * PFAds.showInterstitial(); with the Google Mobile Ads SDK added
+     * (see AD_INTEGRATION.md) the two TODOs below become live AdMob calls.
+     */
+    public class AdBridge {
+        @JavascriptInterface
+        public void showInterstitial(final String cbName) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    // TODO (AdMob): load + show an interstitial here, e.g.
+                    //   if (mInterstitialAd != null) mInterstitialAd.show(MainActivity.this);
+                    //   set FullScreenContentCallback → invokeCallback(cbName) on dismiss.
+                    invokeCallback(cbName);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void fillBanner(final String slot) {
+            // TODO (AdMob): attach a banner AdView to the slot identified by `slot`
+            //  ('pause-banner' | 'halftime-banner'). The game renders its own
+            //  Metricorex house creative underneath, so nothing is required for now.
+        }
+
+        private void invokeCallback(final String cbName) {
+            if (cbName == null) return;
+            web.evaluateJavascript("if(window['" + cbName + "'])window['" + cbName + "']();", null);
+        }
     }
 
     private void immersive() {

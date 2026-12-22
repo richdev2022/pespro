@@ -194,9 +194,10 @@ class Renderer3D {
         S.add(flag);
       }
     }
-    // ad boards
-    const ad1 = new THREE.MeshLambertMaterial({ map: adTexture('PRO FOOTBALL 2026', '#00e676') });
-    const ad2 = new THREE.MeshLambertMaterial({ map: adTexture('Z.AI SPORTS', '#4f8cff') });
+    // ad boards — METRICOREX LED perimeter
+    const ad1 = new THREE.MeshLambertMaterial({ map: adTexture('METRICOREX', '#3b82f6') });
+    const ad2 = new THREE.MeshLambertMaterial({ map: adTexture('METRICOREX SPORTS', '#f59e0b') });
+    const ad3 = new THREE.MeshLambertMaterial({ map: adTexture('METRICOREX · PLAY WITH POWER', '#00e676') });
     const mkAd = (len, x, z, ry, mat) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(len, 1.0, 0.2), mat);
       b.position.set(x, 0.5, z); b.rotation.y = ry;
@@ -204,7 +205,8 @@ class Renderer3D {
       return b;
     };
     for (const s of [-1, 1]) {
-      mkAd(108, 0, s * 38.5, 0, ad1);            // side boards
+      mkAd(54, -27, s * 38.5, 0, ad1);
+      mkAd(54, 27, s * 38.5, 0, ad3);
       mkAd(72, s * 56.6, 0, Math.PI / 2, ad2);   // behind goals
     }
     // stands (4 sides, sloped boxes) + crowd
@@ -328,6 +330,43 @@ class Renderer3D {
       this.scene.add(arrow);
       this.playerMeshes.push({ g, legL, legR, armL: aL.pivot, armR: aR.pivot, ring, arrow, src: p });
     }
+    // referee (dark kit)
+    {
+      const g = new THREE.Group();
+      const kitMat = new THREE.MeshLambertMaterial({ color: '#1f2733' });
+      const trimMat = new THREE.MeshLambertMaterial({ color: '#facc15' });
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.55, 3, 8), kitMat);
+      torso.position.y = 1.05; torso.castShadow = true; g.add(torso);
+      const trim = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.08, 8), trimMat);
+      trim.position.y = 1.42; g.add(trim);
+      const shortsM = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.30, 0.34, 8), new THREE.MeshLambertMaterial({ color: '#111318' }));
+      shortsM.position.y = 0.62; g.add(shortsM);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), new THREE.MeshLambertMaterial({ color: '#c98e63' }));
+      head.position.y = 1.68; head.castShadow = true; g.add(head);
+      const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.55, 2, 6), new THREE.MeshLambertMaterial({ color: '#151515' }));
+      legL.position.set(-0.13, 0.36, 0); g.add(legL);
+      const legR = legL.clone(); legR.position.x = 0.13; g.add(legR);
+      this.scene.add(g);
+      this.playerMeshes.push({ g, legL, legR, armL: g, armR: g, ring: g, arrow: g, src: null, isRef: true });
+    }
+    // fight dust cloud (cartoon brawl puff)
+    {
+      const cloud = new THREE.Group();
+      const puffMat = new THREE.MeshLambertMaterial({ color: '#cfd4dd' });
+      for (let i = 0; i < 8; i++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.5 + Math.random() * 0.55, 8, 6), puffMat);
+        puff.userData.off = { x: Math.random() * 2.4 - 1.2, z: Math.random() * 2.4 - 1.2, ph: Math.random() * Math.PI * 2 };
+        cloud.add(puff);
+      }
+      for (let i = 0; i < 4; i++) {
+        const star = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
+        star.userData.off = { x: Math.random() * 3 - 1.5, z: Math.random() * 3 - 1.5, ph: Math.random() * Math.PI * 2, up: 1.6 + Math.random() * 0.8 };
+        cloud.add(star);
+      }
+      cloud.visible = false;
+      this.scene.add(cloud);
+      this.fightCloud = cloud;
+    }
     const ball = new THREE.Mesh(new THREE.SphereGeometry(FIELD.ballR, 20, 14), new THREE.MeshLambertMaterial({ map: ballTexture() }));
     ball.castShadow = true;
     this.scene.add(ball);
@@ -373,6 +412,11 @@ class Renderer3D {
       const a = fr.t * 0.5 + 1.2;
       this.camera.position.set(bx + Math.sin(a) * 13, 6.5 + Math.sin(fr.t * 0.4) * 2, bz + Math.cos(a) * 13);
       this.camera.lookAt(bx, 1.4, bz);
+    } else if (this._fightShake > 0) {
+      const j = this._fightShake;
+      this.camera.position.set(cs.x + (Math.random() - 0.5) * j, cs.y + (Math.random() - 0.5) * j * 0.6, cs.z + (Math.random() - 0.5) * j);
+      this.camera.lookAt(cs.lx, cs.ly, cs.lz);
+      this._fightShake *= 0.985;
     } else {
       this.camera.position.set(cs.x, cs.y, cs.z);
       this.camera.lookAt(cs.lx, cs.ly, cs.lz);
@@ -427,7 +471,18 @@ class Renderer3D {
     const b = match.ball;
     // players
     for (let i = 0; i < this.playerMeshes.length; i++) {
-      const pm = this.playerMeshes[i], p = pm.src;
+      const pm = this.playerMeshes[i];
+      if (pm.isRef) { // referee follows match.ref
+        const R = match.ref;
+        pm.g.position.set(R.x, 0, R.z);
+        pm.g.rotation.y = R.face;
+        const rsp = Math.hypot(R.vx, R.vz);
+        const rsw = Math.sin(R.runPhase) * clamp(rsp / 6, 0.1, 1) * 0.7;
+        pm.legL.rotation.x = rsw; pm.legR.rotation.x = -rsw;
+        continue;
+      }
+      const p = pm.src;
+      pm.g.visible = !p.sentOff;
       pm.g.position.x = p.x; pm.g.position.z = p.z;
       pm.g.rotation.y = p.face;
       // run cycle
@@ -457,6 +512,23 @@ class Renderer3D {
       const axis = new THREE.Vector3(b.vz, 0, -b.vx).normalize();
       this.ball.spinA += speed * dt / FIELD.ballR * 0.5;
       this.ball.mesh.rotateOnWorldAxis(axis, speed * dt / FIELD.ballR * 0.5);
+    }
+    // fight dust cloud
+    if (match.phase === 'fight' && match.fightData && this.fightCloud) {
+      const F = match.fightData;
+      this.fightCloud.visible = true;
+      this.fightCloud.position.set(F.cx, 0.8, F.cz);
+      const t = performance.now() / 1000;
+      this.fightCloud.children.forEach((c, i) => {
+        const o = c.userData.off;
+        const s = 1 + Math.sin(t * 10 + o.ph) * 0.35;
+        c.scale.setScalar(s);
+        c.position.set(o.x * Math.sin(t * 3 + i) + Math.cos(t * 7 + o.ph) * 0.5, c.userData.off.up || 0.4 + Math.sin(t * 9 + o.ph) * 0.4, o.z * Math.cos(t * 3 + i) + Math.sin(t * 7 + o.ph) * 0.5);
+      });
+      this._fightShake = 0.5;
+    } else if (this.fightCloud) {
+      this.fightCloud.visible = false;
+      this._fightShake = 0;
     }
     this._updateCamera(dt, match);
     this._quality(dt);
@@ -513,7 +585,7 @@ class Renderer3D {
     const n = this.playerMeshes.length;
     const mid = 11; // team0 meshes are 0..10, team1 are 11..21
     const kicker = this.playerMeshes[so.turn === 0 ? 0 : mid];
-    const keeper = this.playerMeshes[so.turn === 0 ? n - 1 : mid - 1];
+    const keeper = this.playerMeshes[so.turn === 0 ? 2 * mid - 1 : mid - 1];
     if (kicker) {
       kicker.g.position.set(so.state === 'shot' ? lerp(gx - 13, gx - 8.5, clamp(so.stateT / 0.6, 0, 1)) : gx - 13, 0, 0.6);
       kicker.g.rotation.y = Math.PI / 2;
@@ -532,9 +604,14 @@ class Renderer3D {
       keeper.g.rotation.z = dive;
       keeper.g.visible = true;
     }
-    // hide everyone else + selection indicators
-    for (let i = 1; i < n - 1; i++) this.playerMeshes[i].g.visible = false;
-    for (const pm of this.playerMeshes) { pm.ring.visible = false; pm.arrow.visible = false; }
+    // hide everyone else (incl. referee) + selection indicators
+    const kickerIdx = so.turn === 0 ? 0 : mid;
+    const keeperIdx = so.turn === 0 ? n - 1 : mid - 1;
+    for (let i = 0; i < n; i++) {
+      if (i !== kickerIdx && i !== keeperIdx) this.playerMeshes[i].g.visible = false;
+      this.playerMeshes[i].ring.visible = false;
+      this.playerMeshes[i].arrow.visible = false;
+    }
     this._quality(dt);
     this.renderer.render(this.scene, this.camera);
   }

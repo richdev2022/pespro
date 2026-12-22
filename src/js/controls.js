@@ -23,6 +23,7 @@ class TouchControls {
       <div id="stickBase"><div id="stickNub"></div></div>
       <div id="btnCluster">
         <div class="abtn small" id="btnSwitch">SWITCH</div>
+        <div class="abtn fight" id="btnFight">FIGHT!</div>
         <div class="abtn small" id="btnSprint">SPRINT</div>
         <div class="abtn" id="btnThrough">THRU</div>
         <div class="abtn" id="btnPass">PASS</div>
@@ -32,6 +33,7 @@ class TouchControls {
     this.stickBase = document.getElementById('stickBase');
     this.stickNub = document.getElementById('stickNub');
     this.powerBar = document.getElementById('powerBar');
+    this.fightBtn = document.getElementById('btnFight');
     this.stickBase.style.display = 'none';
   }
 
@@ -89,6 +91,7 @@ class TouchControls {
     bindBtn('btnShoot', () => { this.input.shoot = true; }, () => { this.input.shoot = false; });
     bindBtn('btnSprint', () => { this.input.sprint = true; }, () => { this.input.sprint = false; });
     bindBtn('btnSwitch', () => { this.input.switchReq = true; });
+    bindBtn('btnFight', () => { this.input.fightReq = true; });
   }
 
   _moveStick(cx, cy) {
@@ -132,6 +135,7 @@ class TouchControls {
       if (e.key === 'k') this.input.shoot = true;
       if (e.key === 'l' || e.key === 'c') this.input.through = true;
       if (e.key === 'q' || e.key === 'Tab') { e.preventDefault(); this.input.switchReq = true; }
+      if (e.key === 'f') this.input.fightReq = true;
       apply();
     });
     window.addEventListener('keyup', (e) => {

@@ -15,8 +15,8 @@
 <!-- ==================== MAIN MENU ==================== -->
 <section class="screen" id="screen-menu">
   <div class="menu-wrap">
-    <div class="menu-kicker">Z.AI SPORTS PRESENTS</div>
-    <h1 class="menu-title">PRO FOOTBALL<span>2026</span></h1>
+    <div class="menu-kicker">Z.AI SPORTS PRESENTS · POWERED BY METRICOREX</div>
+    <img id="menuLogo" class="menu-logo" src="__LOGO_B64__" alt="Pro Football 2026">
     <div class="menu-sub" id="menuFav">FAVOURITE CLUB: —</div>
     <div class="menu-modes">
       <button class="modecard" id="btnQuick"><b>QUICK MATCH</b><span>Pick two clubs and kick off</span></button>
@@ -28,7 +28,7 @@
       <button class="ghostbtn" id="btnSettings">⚙ SETTINGS</button>
       <button class="ghostbtn" id="btnReset">🗑 RESET SAVES</button>
     </div>
-    <div class="menu-credits">Keyboard: WASD move · J pass · K shoot (hold) · L through · SHIFT sprint · Q switch · P pause</div>
+    <div class="menu-credits">Keyboard: WASD move · J pass · K shoot (hold) · L through · SHIFT sprint · Q switch · F fight · P pause</div>
   </div>
 </section>
 
@@ -62,6 +62,7 @@
       <span id="hudClock">00:00</span><span id="hudHalf">1ST</span>
     </div>
     <div id="hudPlayerWrap"><span id="hudPlayer">—</span><div id="hudPlayerBarWrap"><div id="hudPlayerBar"></div></div></div>
+    <div id="hudAngerWrap"><div id="hudAngerBar"></div></div>
     <button id="btnPause">❚❚</button>
     <canvas id="radar" width="180" height="112"></canvas>
     <div id="ticker"></div>
@@ -81,13 +82,16 @@
     <div class="intro-side" id="introAway"></div>
   </div>
 
-  <!-- halftime -->
+  <!-- halftime (+ subs + ad slot) -->
   <div class="overlay" id="htOverlay">
     <div class="panel">
       <div class="panel-title">HALF TIME</div>
       <div class="panel-score" id="htScore">0 - 0</div>
       <div class="panel-stats" id="htStats"></div>
       <div class="panel-scorers" id="htScorers"></div>
+      <div class="adslot" id="htAd"></div>
+      <div id="subsPanel"></div>
+      <button class="cta secondary" id="htSubs">MAKE SUBSTITUTIONS</button>
       <button class="cta" id="htContinue">START SECOND HALF →</button>
     </div>
   </div>
@@ -107,9 +111,36 @@
   <div class="overlay" id="pauseOverlay">
     <div class="panel">
       <div class="panel-title">PAUSED</div>
+      <div class="adslot" id="pauseAd"></div>
       <button class="cta" id="pauseResume">RESUME</button>
       <button class="cta secondary" id="pauseCam">SWITCH CAMERA</button>
       <button class="cta danger" id="pauseQuit">QUIT MATCH</button>
+    </div>
+  </div>
+
+  <!-- card toast (yellow/red) -->
+  <div id="cardToast"><div class="cardrect"></div><div class="cardname"></div></div>
+
+  <!-- VAR overlay -->
+  <div class="overlay" id="varOverlay">
+    <div class="varbox">
+      <div class="var-word">VAR CHECK</div>
+      <div class="var-sub" id="varStatus">REVIEWING INCIDENT…</div>
+    </div>
+  </div>
+
+  <!-- sponsored interstitial (house ad / AdMob fallback) -->
+  <div class="overlay" id="sponsoredOverlay">
+    <div class="sponsored">
+      <div class="sp-header">AD BREAK · SPONSORED</div>
+      <div class="sp-ad">
+        <div class="sp-brand">METRICOREX</div>
+        <div class="sp-tag">PLAY WITH POWER</div>
+        <div class="sp-desc">Performance gear engineered for the modern athlete.</div>
+        <div class="sp-url">metricorex.com</div>
+      </div>
+      <div class="sp-note" id="spNote">Your ad appears here once AdMob unit IDs are connected.</div>
+      <button class="cta" id="spContinue">CONTINUE →</button>
     </div>
   </div>
 
@@ -193,6 +224,8 @@
 <script src="js/utils.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/commentary.js"></script>
+<script src="js/pfads.js"></script>
 <script src="js/renderer.js"></script>
 <script src="js/controls.js"></script>
 <script src="js/ui.js"></script>
