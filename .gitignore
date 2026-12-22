@@ -1,0 +1,10 @@
+# large build toolchain (fetched by scripts/fetch_tools.sh)
+tools/
+# ephemeral build outputs
+android/build/
+# signing key (regenerable, never commit)
+android/debug.keystore
+# OS junk
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PRO FOOTBALL 2026</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- ==================== MAIN MENU ==================== -->
+<section class="screen" id="screen-menu">
+  <div class="menu-wrap">
+    <div class="menu-kicker">Z.AI SPORTS PRESENTS</div>
+    <h1 class="menu-title">PRO FOOTBALL<span>2026</span></h1>
+    <div class="menu-sub" id="menuFav">FAVOURITE CLUB: —</div>
+    <div class="menu-modes">
+      <button class="modecard" id="btnQuick"><b>QUICK MATCH</b><span>Pick two clubs and kick off</span></button>
+      <button class="modecard" id="btnCup"><b>CUP TOURNAMENT</b><span>8 clubs · knock-out · penalties</span></button>
+      <button class="modecard" id="btnSeason"><b>SEASON LEAGUE</b><span>24 clubs · 46 rounds · full table</span></button>
+      <button class="modecard" id="btnPens"><b>SHOOTOUT</b><span>Best-of-5 penalty duel</span></button>
+    </div>
+    <div class="menu-foot">
+      <button class="ghostbtn" id="btnSettings">⚙ SETTINGS</button>
+      <button class="ghostbtn" id="btnReset">🗑 RESET SAVES</button>
+    </div>
+    <div class="menu-credits">Keyboard: WASD move · J pass · K shoot (hold) · L through · SHIFT sprint · Q switch · P pause</div>
+  </div>
+</section>
+
+<!-- ==================== TEAM SELECT ==================== -->
+<section class="screen" id="screen-teamselect">
+  <div class="ts-wrap">
+    <div class="screenhead"><button class="backbtn" id="tsBack">←</button><h2 id="tsTitle">QUICK MATCH</h2></div>
+    <div class="ts-note" id="tsAutoNote"></div>
+    <div class="ts-grid" id="tsGrid"></div>
+    <div class="ts-vs">
+      <div class="vs-card" id="tsHome"></div>
+      <div class="vs-x" id="tsStage">SELECT YOUR TEAM</div>
+      <div class="vs-card" id="tsAway"></div>
+    </div>
+    <div class="ts-opprow" id="tsOppRow"></div>
+    <div class="ts-actions">
+      <button class="ghostbtn" id="tsRandom">🎲 RANDOM</button>
+      <button class="cta" id="tsStart">KICK OFF →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MATCH ==================== -->
+<section class="screen" id="screen-match">
+  <!-- HUD -->
+  <div id="matchUI">
+    <div id="scoreboard">
+      <span class="chip" id="hudHomeChip"></span><span class="sbname" id="hudHomeName">HOM</span>
+      <span id="hudScore">0 - 0</span>
+      <span class="sbname" id="hudAwayName">AWY</span><span class="chip" id="hudAwayChip"></span>
+      <span id="hudClock">00:00</span><span id="hudHalf">1ST</span>
+    </div>
+    <div id="hudPlayerWrap"><span id="hudPlayer">—</span><div id="hudPlayerBarWrap"><div id="hudPlayerBar"></div></div></div>
+    <button id="btnPause">❚❚</button>
+    <canvas id="radar" width="180" height="112"></canvas>
+    <div id="ticker"></div>
+    <div id="powerWrap"><div id="powerBar"></div></div>
+    <div id="goalBanner"></div>
+    <div id="replayTag">INSTANT REPLAY — TAP TO SKIP</div>
+  </div>
+
+  <!-- touch layer -->
+  <div id="touchLayer"></div>
+  <div id="soAimZone"><div id="soReticle"></div></div>
+
+  <!-- intro -->
+  <div class="overlay" id="matchIntro">
+    <div class="intro-side" id="introHome"></div>
+    <div class="intro-vs">VS</div>
+    <div class="intro-side" id="introAway"></div>
+  </div>
+
+  <!-- halftime -->
+  <div class="overlay" id="htOverlay">
+    <div class="panel">
+      <div class="panel-title">HALF TIME</div>
+      <div class="panel-score" id="htScore">0 - 0</div>
+      <div class="panel-stats" id="htStats"></div>
+      <div class="panel-scorers" id="htScorers"></div>
+      <button class="cta" id="htContinue">START SECOND HALF →</button>
+    </div>
+  </div>
+
+  <!-- fulltime -->
+  <div class="overlay" id="ftOverlay">
+    <div class="panel">
+      <div class="panel-title" id="ftTitle">FULL TIME</div>
+      <div class="panel-score" id="ftScore"></div>
+      <div class="panel-stats" id="ftStats"></div>
+      <div class="panel-scorers" id="ftScorers"></div>
+      <button class="cta" id="ftContinue">CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- pause -->
+  <div class="overlay" id="pauseOverlay">
+    <div class="panel">
+      <div class="panel-title">PAUSED</div>
+      <button class="cta" id="pauseResume">RESUME</button>
+      <button class="cta secondary" id="pauseCam">SWITCH CAMERA</button>
+      <button class="cta danger" id="pauseQuit">QUIT MATCH</button>
+    </div>
+  </div>
+
+  <!-- shootout UI -->
+  <div id="shootoutUI">
+    <div id="soScorebar">
+      <span class="chip" id="soHomeChip"></span><span class="sbname" id="soHomeName">HOM</span>
+      <span id="soScore">0 - 0</span>
+      <span class="sbname" id="soAwayName">AWY</span><span class="chip" id="soAwayChip"></span>
+    </div>
+    <div id="soDots"><div id="soDotsHome"></div><div id="soDotsAway"></div></div>
+    <div id="soKicker">KICK 1</div>
+    <div id="soInfo"></div>
+    <div id="soKeeperBtns">
+      <div class="abtn" id="soL">DIVE ←</div>
+      <div class="abtn" id="soC">STAY</div>
+      <div class="abtn" id="soR">→ DIVE</div>
+    </div>
+    <button id="soQuit">QUIT</button>
+    <div id="soResult"></div>
+  </div>
+</section>
+
+<!-- ==================== CUP ==================== -->
+<section class="screen" id="screen-cup">
+  <div class="ts-wrap">
+    <div class="screenhead"><button class="backbtn" id="cupBack">←</button><h2>CUP TOURNAMENT</h2>
+      <button class="ghostbtn danger" id="cupAbandon">DELETE</button></div>
+    <div id="cupBody"></div>
+    <div class="ts-actions">
+      <button class="cta" id="cupPlay">PLAY NEXT TIE</button>
+      <button class="ghostbtn" id="cupSimOthers">SIMULATE REST OF ROUND</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SEASON ==================== -->
+<section class="screen" id="screen-season">
+  <div class="ts-wrap">
+    <div class="screenhead"><button class="backbtn" id="seasonBack">←</button><h2>SEASON LEAGUE</h2>
+      <span id="seasonRoundInfo" class="roundinfo"></span>
+      <button class="ghostbtn danger" id="seasonAbandon">DELETE</button></div>
+    <div id="seasonNext"></div>
+    <div class="season-cols">
+      <div id="seasonTable" class="season-scroll"></div>
+      <div>
+        <div class="secheading">TOP SCORERS</div>
+        <div id="seasonScorers" class="season-scroll"></div>
+      </div>
+    </div>
+    <div class="ts-actions">
+      <button class="cta" id="seasonPlay">PLAY MATCH</button>
+      <button class="ghostbtn" id="seasonSim">SIM MY MATCH</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SETTINGS ==================== -->
+<section class="screen" id="screen-settings">
+  <div class="ts-wrap">
+    <div class="screenhead"><button class="backbtn" id="settingsBack">←</button><h2>SETTINGS</h2></div>
+    <div id="settingsBody"></div>
+  </div>
+</section>
+
+<!-- ==================== TROPHY ==================== -->
+<section class="screen" id="screen-trophy">
+  <canvas id="confetti"></canvas>
+  <div class="trophy-wrap">
+    <div class="trophy-icon">🏆</div>
+    <h1 id="trophyTitle">CHAMPIONS</h1>
+    <div id="trophySub"></div>
+    <button class="cta" id="trophyBtn">MAIN MENU</button>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
